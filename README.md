@@ -1,9 +1,16 @@
 # SQL under compression
 
+[![benchmark](https://github.com/zuhalsicim/sql-under-compression/actions/workflows/benchmark.yml/badge.svg)](https://github.com/zuhalsicim/sql-under-compression/actions/workflows/benchmark.yml)
+
 When a small open language model is compressed with [pruna](https://github.com/PrunaAI/pruna),
 how many correct SQL answers does it lose, and what does it save in file size, memory and speed?
 
-This repository holds a benchmark that answers this with measured numbers. It also holds one small experiment with an image model, further down.
+4-bit costs answers, 8-bit does not. On all 1,034 questions of the Spider development set, Qwen2.5-Coder-1.5B-Instruct at q4_k_m answers 614 correctly against 647 at f16: 3.2 points lower, 59 questions lost and 26 gained (sign test p < 0.001). q8_0 and q5_k_m lose nothing this run can see. The q4_k_m file is a third of the f16 file and, on the same machine, generates 2.6 times as many tokens per second. A first run with 200 questions did not show the loss.
+The accuracy comes from [run 45529640714](https://github.com/zuhalsicim/sql-under-compression/actions/runs/45529640714) (files in [`results-full-dev/`](results-full-dev/)), size and speed from [run 45508785082](https://github.com/zuhalsicim/sql-under-compression/actions/runs/45508785082) (files in [`results/`](results/)). Every answer, question by question, is also on [Hugging Face](https://huggingface.co/datasets/ZuhalSicim/sql-under-compression).
+
+To reproduce: in the Actions tab run "benchmark" with `questions` set to `1034`, `machines` to `["f16", "q8_0", "q5_k_m", "q4_k_m"]` and `second_pass` to `no` (1 hour 41 minutes on four GitHub-hosted 2-CPU machines), then `python make_table.py results results-full-dev`. Details under [How to reproduce](#how-to-reproduce).
+
+This repository also holds one small experiment with an image model, further down.
 
 ## Results
 
