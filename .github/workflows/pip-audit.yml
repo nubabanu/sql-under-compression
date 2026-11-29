@@ -27,4 +27,7 @@ jobs:
       - run: pip install -r requirements.txt -r imagebench/requirements.txt -r requirements-dev.txt
       - run: pip install pip-audit==2.10.1
       # Audits this environment, installed the way CI installs it for the tests.
-      - run: pip-audit --skip-editable
+      # PYSEC-2026-2447: diskcache, which llama-cpp-python requires, unpickles what
+      # it reads from its cache directory, and no release fixes it. Nothing here
+      # opens a disk cache (DECISIONS.md, pip-audit).
+      - run: pip-audit --skip-editable --ignore-vuln PYSEC-2026-2447
