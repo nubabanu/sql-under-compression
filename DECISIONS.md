@@ -26,7 +26,7 @@ Finds misspelled words in code, comments and the README. It knows a list of comm
 
 ### actionlint
 
-Checks the workflow files before they are pushed: syntax, `${{ }}` expressions, the inputs of known actions, and every `run:` script through ShellCheck where ShellCheck is installed (as on GitHub's runners). `.github/actionlint.yaml` turns off two ShellCheck checks for `benchmark.yml` and `image.yml`: their scripts split the lists of precisions and settings into words on purpose, and they ran the published results as they are. Rejected: finding these errors only when a run fails.
+Checks the workflow files before they are pushed: syntax, `${{ }}` expressions, the inputs of known actions, and every `run:` script through ShellCheck where ShellCheck is installed (as on GitHub's runners). `.github/actionlint.yaml` keeps two ShellCheck exclusions for the benchmark workflows: SC2086 (unquoted variables) in `benchmark.yml` and `image.yml`, where the scripts split the lists of precisions and settings into words on purpose, and SC2129 (several redirects to one file) in `benchmark.yml`. The scripts in these workflows produced the published results, so they stay unchanged. The one edit there is how the machine number reaches `pip freeze`: through an environment variable instead of `${{ }}` inside the script, as zizmor asks; the file it writes has the same name as before. Rejected: finding these errors only when a run fails.
 
 ### zizmor
 
@@ -34,7 +34,7 @@ Security checks for the workflows: actions not pinned to a commit, the checkout 
 
 ### gitleaks
 
-Stops a commit that contains a key, a token or a password. Before a commit it reads what is staged; in CI, where nothing is staged, the step "No secret in any commit" reads the whole history (hence `fetch-depth: 0`). GitHub's secret scanning is off for this repository, and it would report a secret only after the push. Rejected: the gitleaks GitHub Action, a second copy of the same tool with a version of its own to keep up to date.
+Stops a commit that contains a key, a token or a password. Before a commit it reads what is staged; in CI, where nothing is staged, the step "No secret in any commit" reads the whole history (hence `fetch-depth: 0`). GitHub's secret scanning and push protection are on as well, but they act only when a commit reaches GitHub; gitleaks stops it before it leaves the machine. Rejected: the gitleaks GitHub Action, a second copy of the same tool with a version of its own to keep up to date.
 
 ### Coverage in the run summary
 
@@ -54,7 +54,7 @@ A tag such as `v7` can be moved to other code; a commit SHA cannot. The version 
 
 ### Dependabot
 
-Once a week, one grouped pull request per ecosystem: GitHub Actions, the pre-commit hooks and pip (`requirements*.txt` and `imagebench/requirements.txt`). A release is proposed only when it is seven days old, so a broken or hijacked release is usually withdrawn before it gets here. `requirements.txt` and `imagebench/requirements.txt` hold the versions the published runs used (pruna, llama-cpp-python, gguf). A pull request that changes them is merged only together with a new run of the benchmark; otherwise it is closed. Rejected: Renovate, which needs an app, and updating by hand, which does not happen.
+Once a week, one grouped pull request per ecosystem: GitHub Actions, the pre-commit hooks and pip (`requirements*.txt` and `imagebench/requirements.txt`). A release is proposed only when it is seven days old, so a broken or hijacked release is usually withdrawn before it gets here. `requirements.txt` and `imagebench/requirements.txt` hold the versions the published runs used (pruna, llama-cpp-python, gguf). Its pull requests are never merged automatically: a bump to one of these pins needs a new run of the benchmark first, and is merged together with that run's results or closed. Rejected: Renovate, which needs an app, and updating by hand, which does not happen.
 
 ### CodeQL
 
