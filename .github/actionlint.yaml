@@ -1,0 +1,12 @@
+# actionlint passes every run: block to shellcheck. Two of its checks are off for
+# the benchmark workflows: they split the lists of precisions and settings into
+# words on purpose ($PRECISIONS, $SETTINGS), and they ran the published results
+# as they are.
+paths:
+  .github/workflows/benchmark.yml:
+    ignore:
+      - SC2086
+      - SC2129
+  .github/workflows/image.yml:
+    ignore:
+      - SC2086
