@@ -46,8 +46,10 @@ jobs:
   tests:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
       - run: pip install -r requirements-dev.txt
@@ -63,8 +65,10 @@ jobs:
         # Without an input (the smoke test) every precision gets its own machine.
         precisions: ${{ fromJSON(inputs.machines || '["f16", "q8_0", "q5_k_m", "q4_k_m"]') }}
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
       - name: Show the machine and make room on the disk
@@ -76,12 +80,14 @@ jobs:
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android
           df -h /
       - name: Install pruna and llama-cpp-python
+        env:
+          MACHINE: ${{ strategy.job-index }}
         run: |
           pip install -r requirements.txt
           # A run writes its files to output/. The folder results/ in the
           # repository holds the published full run and is never touched.
           mkdir output
-          pip freeze > output/pip-freeze-machine-${{ strategy.job-index }}.txt
+          pip freeze > "output/pip-freeze-machine-$MACHINE.txt"
       - name: "Step 1: download Spider"
         run: python fetch_spider.py data
       - name: "Steps 2 to 4 for every precision of this machine"
@@ -102,7 +108,7 @@ jobs:
             fi
             rm -rf model
           done
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: results-machine-${{ strategy.job-index }}
@@ -113,11 +119,13 @@ jobs:
     if: always()
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: results-machine-*
           path: output
@@ -128,7 +136,7 @@ jobs:
           echo "" >> "$GITHUB_STEP_SUMMARY"
           python make_table.py output >> "$GITHUB_STEP_SUMMARY"
           cat "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: results
           path: output/
