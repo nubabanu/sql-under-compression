@@ -1,7 +1,7 @@
-# AGENTS.md
+# Working on this repository
 
-How to work on this repository, for people and coding agents alike. Why each tool
-and setting is there: [DECISIONS.md](DECISIONS.md).
+How to set it up, run the checks and make a change. Why each tool and setting is
+there: [DECISIONS.md](DECISIONS.md).
 
 ## Set up, test, lint
 
@@ -17,6 +17,14 @@ pre-commit run --all-files                           # every hook, as CI runs th
 
 The benchmarks themselves run in GitHub Actions (`benchmark.yml`, `image.yml`); the README says how.
 
+## Layout
+
+- The steps of a run are scripts at the top level: `fetch_spider.py`, `compress.py` (pruna's `llama_cpp` algorithm), `evaluate.py`, `evaluate_with_pruna.py` (the second pass) and `make_table.py`. `compare_runs.py` compares two runs.
+- `sqlbench/`: prompt, SQL cleaning and execution, checksums, sampling, statistics, report.
+- `imagebench/`: the image benchmark, with its own requirements and tests; `.github/workflows/image.yml` runs it.
+- `results/` and the other `results-*/` folders: the published runs. The README says which run each one holds.
+- `tests/`: the unit tests.
+
 ## Rules for every change
 
 - Every number in the README comes from a file in `results/`, `results-full-dev/`, `results-q4-repeat/`, `results-image/` or `results-image-first-try/`, and the README names the CI run that wrote it. `make_table.py` writes the tables; never type a number by hand.
@@ -24,4 +32,4 @@ The benchmarks themselves run in GitHub Actions (`benchmark.yml`, `image.yml`); 
 - No dead code: no unused functions, arguments, settings or commented-out code.
 - Comments say why, not what: no section banners, no emoji, no docstrings that repeat the signature, no marketing words.
 - A new dependency, tool, limit or threshold gets a short entry in DECISIONS.md: why, and which alternative was rejected.
-- Commits are authored as `Zuhal Karadavut <94466074+zuhalsicim@users.noreply.github.com>`, with no co-author and no "generated with" lines.
+- Commits are authored as `Zuhal Karadavut <94466074+zuhalsicim@users.noreply.github.com>`; a message says what changed and why, with no trailers.
