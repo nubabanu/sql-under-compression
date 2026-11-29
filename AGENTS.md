@@ -22,6 +22,6 @@ The benchmarks themselves run in GitHub Actions (`benchmark.yml`, `image.yml`); 
 - Every number in the README comes from a file in `results/`, `results-full-dev/`, `results-q4-repeat/`, `results-image/` or `results-image-first-try/`, and the README names the CI run that wrote it. `make_table.py` writes the tables; never type a number by hand.
 - Result files are written by the code. Never edit one by hand; run the code again.
 - No dead code: no unused functions, arguments, settings or commented-out code.
-- Write like a person: comments say why, not what. No section banners, no emoji, no docstrings that repeat the signature, no "robust", "seamless" or "leverage".
+- Comments say why, not what: no section banners, no emoji, no docstrings that repeat the signature, no marketing words.
 - A new dependency, tool, limit or threshold gets a short entry in DECISIONS.md: why, and which alternative was rejected.
 - Commits are authored as `Zuhal Karadavut <94466074+zuhalsicim@users.noreply.github.com>`, with no co-author and no "generated with" lines.
