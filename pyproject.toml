@@ -11,3 +11,13 @@ target-version = "py312"
 # so one failing check or setting does not stop the run.
 "evaluate_with_pruna.py" = ["BLE001"]
 "imagebench/generate.py" = ["BLE001"]
+
+[tool.coverage.run]
+branch = true
+source = ["sqlbench"]
+
+[tool.coverage.report]
+# 98.6 % on 29 Nov 2026. The floor is the multiple of 5 at least one point below,
+# so that a small difference between Linux and Windows runs cannot fail it.
+# Raise it when tests are added; never lower it.
+fail_under = 95
