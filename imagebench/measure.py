@@ -51,8 +51,10 @@ def summarise(result: dict) -> dict:
 def make_table(results: dict[str, dict], scores: dict[str, dict]) -> str:
     """Return the Markdown table. `results` maps a setting to its result file, `scores` to its quality scores."""
     lines = [
-        "| Setting | Seconds per image | Speed against base | Spread between repeats | Peak memory "
-        "| CLIP score | SSIM to base image | LPIPS to base image |",
+        (
+            "| Setting | Seconds per image | Speed against base | Spread between repeats | Peak memory "
+            "| CLIP score | SSIM to base image | LPIPS to base image |"
+        ),
         "|---|---|---|---|---|---|---|---|",
     ]
     base = results.get("base")

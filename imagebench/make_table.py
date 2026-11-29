@@ -25,7 +25,7 @@ def main() -> None:
         if "error" not in result:
             runner = result["runner"]
             print(
-                f"Machine: runner \"{runner['name']}\", {runner['cpu_model']}, {runner['cpu_count']} vCPU, "
+                f'Machine: runner "{runner["name"]}", {runner["cpu_model"]}, {runner["cpu_count"]} vCPU, '
                 f"{runner['memory_bytes'] / 1e9:.1f} GB RAM, {runner['image']}"
             )
             print(f"Image settings: {result['image_settings']}")

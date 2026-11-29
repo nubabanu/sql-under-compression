@@ -75,7 +75,7 @@ def describe_runners(results: dict[str, dict]) -> str:
         if precision in results:
             runner = results[precision]["runner"]
             machine = (
-                f"runner \"{runner['name']}\", {runner['cpu_model']}, {runner['cpu_count']} vCPU, "
+                f'runner "{runner["name"]}", {runner["cpu_model"]}, {runner["cpu_count"]} vCPU, '
                 f"{runner['memory_bytes'] / 1e9:.1f} GB RAM, {runner['image']}"
             )
             precisions_on.setdefault(machine, []).append(precision)

@@ -60,9 +60,7 @@ def main() -> None:
     # Only settings that produced all images can be scored. The base model must come first,
     # because pruna compares every later setting with the first one.
     finished = [
-        name
-        for name in names
-        if "error" not in json.loads((out_dir / f"{name}.json").read_text(encoding="utf-8"))
+        name for name in names if "error" not in json.loads((out_dir / f"{name}.json").read_text(encoding="utf-8"))
     ]
     scores = {}
     if not finished or finished[0] != "base":

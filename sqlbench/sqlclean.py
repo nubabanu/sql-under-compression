@@ -28,7 +28,7 @@ def extract_sql(answer: str) -> str:
         select = SELECT_WORD.search(text)
         if not select:
             return ""
-        text = text[select.start():]
+        text = text[select.start() :]
 
     # Cut at the first semicolon that really ends a statement.
     # A semicolon inside quotes does not end it.

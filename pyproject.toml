@@ -1,3 +1,13 @@
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint.per-file-ignores]
+# These catch every exception on purpose: the error goes into the result file,
+# so one failing check or setting does not stop the run.
+"evaluate_with_pruna.py" = ["BLE001"]
+"imagebench/generate.py" = ["BLE001"]
