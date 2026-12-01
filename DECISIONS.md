@@ -103,3 +103,7 @@ llama.cpp keeps a re-arranged copy of most q4_k_m weights for faster CPU kernels
 ### Why prompt batch size changes q4_k_m answers
 
 When llama.cpp reuses the KV cache prefix shared with the previous question, `n_p_eval` (`prompt_tokens_read`) shrinks from the full ChatML + `CREATE TABLE` prompt to only the suffix after the shared prefix. Inside `ggml-cpu`, prompt evaluation dispatches batched matrix-matrix kernels (`GEMM`, `n_tokens > 1`) whose SIMD tile width and floating-point accumulation order depend on batch length and whether weights live in the `CPU_REPACK` interleaved layout (`q4_K_8x8`), whereas single-token decode dispatches `GEMV` (`n_tokens = 1`). Even at `temperature = 0.0`, floating-point addition is non-associative, so two prompt batch sizes can shift pre-attention or MLP logits in the last mantissa bits and flip greedy `argmax` on near-tied tokens. Isolating `--reset` (`llm.reset()`) and `--no-repack` (`use_extra_bufts = False`) in `order.yml` separates prefix-cache batching from weight repacking directly.
+
+### Three conditions, not four
+
+The workflow can also clear the cache and turn the copy off together (`reset-no-repack`), but run 46616532833 did not: each switch alone already left all 200 answers the same in both orders, so the combination had no difference left to remove, and it would have been the slowest run of all, every prompt read in full by the slower kernels. Rejected: running it anyway, for a complete two-by-two table that could not change the answer.
