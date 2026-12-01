@@ -17,7 +17,7 @@ def test_questions_are_different_sorted_and_in_range():
     assert len(indices) == 200
     assert len(set(indices)) == 200
     assert indices == sorted(indices)
-    assert 0 <= indices[0] and indices[-1] < 1034
+    assert indices[0] >= 0 and indices[-1] < 1034
 
 
 def test_sample_does_not_depend_on_python_version():

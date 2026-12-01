@@ -1,5 +1,7 @@
 """Turn the result files of one run into a Markdown table."""
 
+from typing import Any
+
 from sqlbench.settings import BASELINE, PRECISIONS
 from sqlbench.stats import most_even_split_below, sign_test, wilson_interval
 
@@ -10,7 +12,7 @@ HEADER = (
 )
 
 
-def make_table(results: dict[str, dict], accuracy_results: dict[str, dict] | None = None) -> str:
+def make_table(results: dict[str, dict[str, Any]], accuracy_results: dict[str, dict[str, Any]] | None = None) -> str:
     """Return the results table. `results` maps a precision to its result file.
 
     File size, memory and speed always come from `results`. The two accuracy
@@ -26,7 +28,12 @@ def make_table(results: dict[str, dict], accuracy_results: dict[str, dict] | Non
     return HEADER + "\n".join(lines) + "\n"
 
 
-def _row(precision: str, result: dict | None, accuracy_result: dict | None, baseline: dict | None) -> str:
+def _row(
+    precision: str,
+    result: dict[str, Any] | None,
+    accuracy_result: dict[str, Any] | None,
+    baseline: dict[str, Any] | None,
+) -> str:
     if result is None or accuracy_result is None:
         return f"| {precision} | no result in this run | | | | | |"
     correct, questions = accuracy_result["correct"], accuracy_result["questions"]
@@ -43,7 +50,7 @@ def _row(precision: str, result: dict | None, accuracy_result: dict | None, base
     )
 
 
-def _change(precision: str, result: dict, baseline: dict | None) -> str:
+def _change(precision: str, result: dict[str, Any], baseline: dict[str, Any] | None) -> str:
     """Describe the accuracy of one precision against the baseline, question by question.
 
     The p-value comes from the sign test on the lost and gained questions.
@@ -68,9 +75,9 @@ def _p_value(lost: int, gained: int) -> str:
     return "p < 0.001" if p < 0.001 else f"p = {p:.3f}"
 
 
-def describe_runners(results: dict[str, dict]) -> str:
+def describe_runners(results: dict[str, dict[str, Any]]) -> str:
     """Return one line per machine, with the precisions measured on it."""
-    precisions_on = {}
+    precisions_on: dict[str, list[str]] = {}
     for precision in PRECISIONS:
         if precision in results:
             runner = results[precision]["runner"]
@@ -82,7 +89,7 @@ def describe_runners(results: dict[str, dict]) -> str:
     return "".join(f"- {', '.join(names)}: {machine}\n" for machine, names in precisions_on.items())
 
 
-def describe_memory(results: dict[str, dict]) -> str:
+def describe_memory(results: dict[str, dict[str, Any]]) -> str:
     """Return one line per precision that splits the memory held after generation into two parts."""
     lines = []
     for precision in PRECISIONS:
@@ -95,7 +102,7 @@ def describe_memory(results: dict[str, dict]) -> str:
     return "".join(lines)
 
 
-def describe_second_pass(results: dict[str, dict], second_passes: dict[str, dict]) -> str:
+def describe_second_pass(results: dict[str, dict[str, Any]], second_passes: dict[str, dict[str, Any]]) -> str:
     """Return one line per precision that compares evaluate.py with the second pass through pruna."""
     lines = []
     for precision in PRECISIONS:
@@ -116,7 +123,7 @@ def describe_second_pass(results: dict[str, dict], second_passes: dict[str, dict
     return "".join(lines)
 
 
-def describe_differences(results: dict[str, dict]) -> str:
+def describe_differences(results: dict[str, dict[str, Any]]) -> str:
     """Return one line per precision that says how its answers differ from the baseline's.
 
     The last sentence of a line says how clear a difference would have to be
@@ -147,7 +154,7 @@ def describe_differences(results: dict[str, dict]) -> str:
     return "".join(lines)
 
 
-def describe_agreement(first: dict[str, dict], second: dict[str, dict]) -> str:
+def describe_agreement(first: dict[str, dict[str, Any]], second: dict[str, dict[str, Any]]) -> str:
     """Return one line per precision that compares two runs on the questions both asked."""
     lines = []
     for precision in PRECISIONS:
@@ -164,7 +171,7 @@ def describe_agreement(first: dict[str, dict], second: dict[str, dict]) -> str:
     return "".join(lines)
 
 
-def describe_model_files(first: dict[str, dict], second: dict[str, dict]) -> str:
+def describe_model_files(first: dict[str, dict[str, Any]], second: dict[str, dict[str, Any]]) -> str:
     """Return one line per precision that says whether two runs used exactly the same model file.
 
     The result files of the first two published runs hold no checksum.

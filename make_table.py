@@ -10,6 +10,7 @@ Usage: python make_table.py output                     (the files of a new run)
 import json
 import sys
 from pathlib import Path
+from typing import Any
 
 from sqlbench.report import (
     describe_agreement,
@@ -22,9 +23,9 @@ from sqlbench.report import (
 from sqlbench.settings import PRECISIONS
 
 
-def read_files(folder: Path, ending: str) -> dict[str, dict]:
+def read_files(folder: Path, ending: str) -> dict[str, dict[str, Any]]:
     """Read "<precision><ending>" for every precision that has such a file."""
-    files = {}
+    files: dict[str, dict[str, Any]] = {}
     for precision in PRECISIONS:
         path = folder / f"{precision}{ending}"
         if path.exists():

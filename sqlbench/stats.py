@@ -38,7 +38,7 @@ def sign_test(lost: int, gained: int) -> float:
         return 1.0  # the two versions never differ, so nothing speaks for a difference
     smaller = min(lost, gained)
     # The chance of `smaller` or fewer heads in `tosses` fair tosses ...
-    one_side = sum(math.comb(tosses, heads) for heads in range(smaller + 1)) / 2**tosses
+    one_side = float(sum(math.comb(tosses, heads) for heads in range(smaller + 1)) / 2**tosses)
     # ... and the same again for the other side, because "lost" and "gained" could be swapped.
     return min(1.0, 2 * one_side)
 

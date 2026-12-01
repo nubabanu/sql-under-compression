@@ -12,7 +12,9 @@ import json
 import os
 import sys
 import time
+from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
 import pruna
 from pruna import PrunaModel
@@ -38,10 +40,11 @@ class ExecutionAccuracy(StatefulMetric):
     def __init__(self) -> None:
         super().__init__(device="cpu")
         self.add_state("outcomes", [])  # pruna empties this list after compute()
-        self.last_outcomes = []  # a copy that stays, for the comparison with evaluate.py
+        self.last_outcomes: list[bool] = []  # a copy that stays, for the comparison with evaluate.py
 
-    def update(self, prompt: str, reference: tuple, output: dict) -> None:
+    def update(self, prompt: str, reference: tuple[str, str], output: dict[str, Any]) -> None:
         """pruna calls this after every question with the input, the reference and the model output."""
+        _ = prompt
         database, gold_sql = reference
         sql = extract_sql(output["choices"][0]["text"])
         self.outcomes.append(check_answer(database, sql, gold_sql)[0])
@@ -52,12 +55,12 @@ class ExecutionAccuracy(StatefulMetric):
         return MetricResult(self.metric_name, {}, share, higher_is_better=True)
 
 
-def first_item(batch: list) -> tuple:
+def first_item(batch: list[tuple[str, tuple[str, str]]]) -> tuple[str, tuple[str, str]]:
     """pruna hands the model one batch at a time. Here a batch is one question."""
     return batch[0]
 
 
-def attempt(action) -> dict:
+def attempt(action: Callable[[], Any]) -> dict[str, Any]:
     """Run one check. Record its value, or its error instead of stopping."""
     try:
         return {"works": True, "value": action()}
@@ -90,9 +93,9 @@ def main() -> None:
     # pruna calls model(prompt). These arguments are added to every call.
     model.inference_handler.model_args.update({"max_tokens": MAX_TOKENS, "temperature": 0.0})
 
-    def run(metric) -> float:
+    def run(metric: Any) -> float:
         agent = EvaluationAgent(request=[metric], datamodule=datamodule, device="cpu")
-        return agent.evaluate(model)[0].result
+        return float(agent.evaluate(model)[0].result)
 
     # 1. Execution accuracy on all questions, as a custom metric inside pruna's EvaluationAgent.
     # This repeats the work of evaluate.py on the same machine, so the time it
@@ -102,7 +105,7 @@ def main() -> None:
     accuracy = attempt(lambda: run(accuracy_metric))
     seconds_with_pruna = time.perf_counter() - start
     expected = [row["correct"] for row in rows]
-    different = sum(a != b for a, b in zip(accuracy_metric.last_outcomes, expected))
+    different = sum(a != b for a, b in zip(accuracy_metric.last_outcomes, expected, strict=False))
 
     # 2. pruna's memory metric.
     memory = attempt(lambda: run("inference_memory"))

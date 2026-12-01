@@ -17,6 +17,7 @@ import os
 import sys
 import time
 from pathlib import Path
+from typing import Any
 
 import llama_cpp
 
@@ -29,7 +30,7 @@ from sqlbench.sqlexec import check_answer, run_query
 from sqlbench.stats import wilson_interval
 
 
-def memory_status() -> dict:
+def memory_status() -> dict[str, int]:
     """Read from Linux how much RAM this process holds, in bytes.
 
     VmHWM    the most RAM the process has held so far (peak resident set size)
@@ -37,19 +38,20 @@ def memory_status() -> dict:
     RssFile  the part of VmRSS that is a file mapped into memory, here the model file
     RssAnon  the part of VmRSS that the process allocated itself
     """
-    status = {}
-    for line in Path("/proc/self/status").read_text().splitlines():
+    status: dict[str, int] = {}
+    for line in Path("/proc/self/status").read_text(encoding="utf-8").splitlines():
         name, _, value = line.partition(":")
         if name in ("VmHWM", "VmRSS", "RssFile", "RssAnon"):
             status[name] = int(value.split()[0]) * 1024  # the line looks like "VmHWM:  123456 kB"
     return status
 
 
-def runner_info() -> dict:
+def runner_info() -> dict[str, Any]:
     """Describe the machine, because speed depends on it."""
-    cpu_lines = Path("/proc/cpuinfo").read_text().splitlines()
+    cpu_lines = Path("/proc/cpuinfo").read_text(encoding="utf-8").splitlines()
     cpu_model = next(line.split(":", 1)[1].strip() for line in cpu_lines if line.startswith("model name"))
-    memory_kilobytes = int(Path("/proc/meminfo").read_text().split()[1])  # first line is "MemTotal: <n> kB"
+    # First line of /proc/meminfo is "MemTotal: <n> kB".
+    memory_kilobytes = int(Path("/proc/meminfo").read_text(encoding="utf-8").split()[1])
     return {
         "name": os.environ.get("RUNNER_NAME", "unknown"),  # GitHub gives every machine of a run its own name
         "cpu_model": cpu_model,
@@ -121,15 +123,15 @@ def load_model(model_path: Path, threads: int, repack: bool, log: bool) -> llama
 
 def main() -> None:
     arguments = parse_arguments()
-    model_dir, spider_dir = arguments.model_dir, arguments.spider_dir
-    question_count, result_path = arguments.question_count, arguments.result_path
+    model_dir, spider_dir = Path(arguments.model_dir), Path(arguments.spider_dir)
+    question_count, result_path = int(arguments.question_count), Path(arguments.result_path)
     model_path = model_dir / "model.gguf"
 
     all_questions = json.loads((spider_dir / "dev.json").read_text(encoding="utf-8"))
     indices = choose_indices(len(all_questions), question_count, SEED)
 
     def database_of(index: int) -> Path:
-        name = all_questions[index]["db_id"]
+        name = str(all_questions[index]["db_id"])
         return spider_dir / "database" / name / f"{name}.sqlite"
 
     # Run every reference query once before the model is loaded.

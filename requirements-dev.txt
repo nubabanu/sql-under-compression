@@ -1,3 +1,6 @@
-# All that the unit tests need.
+# All that the unit tests and static checks need.
 pytest
 coverage==7.18.0
+mypy==2.4.1
+vulture==2.16
+import-linter==2.17

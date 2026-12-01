@@ -90,7 +90,9 @@ def test_most_even_split_below_needs_at_least_six_questions():
 
 def test_most_even_split_below_is_the_border():
     for differing in (20, 50, 100):
-        larger, smaller = most_even_split_below(differing)
+        split = most_even_split_below(differing)
+        assert split is not None
+        larger, smaller = split
         assert larger + smaller == differing
         assert sign_test(larger, smaller) < 0.05
         assert sign_test(larger - 1, smaller + 1) >= 0.05

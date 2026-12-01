@@ -3,11 +3,14 @@
 import re
 import sqlite3
 
-# The start of a ``` code block, with a language name such as "sql" if there is one.
-FENCE_START = r"```(?:[a-zA-Z]+\n)?"
+# The start of a ``` code block, with an optional language tag such as "sql" or "sqlite3".
+FENCE_START = r"```(?:[a-zA-Z0-9_+-]*[ \t]*\r?\n)?"
 CODE_BLOCK = re.compile(FENCE_START + r"(.*?)```", re.DOTALL)
+CTE_START = re.compile(
+    r"\bwith\s+(?:recursive\s+)?(?:\w+|\"[^\"]+\"|'[^']+'|`[^`]+`|\[[^\]]+\])\s*(?:\([^)]*\)\s*)?as\s*\(",
+    re.IGNORECASE,
+)
 SELECT_WORD = re.compile(r"\bselect\b", re.IGNORECASE)
-STARTS_WITH_WITH = re.compile(r"with\b", re.IGNORECASE)
 
 
 def extract_sql(answer: str) -> str:
@@ -17,18 +20,14 @@ def extract_sql(answer: str) -> str:
     before it, or add an explanation after it. This removes all of that.
     """
     block = CODE_BLOCK.search(answer)
-    if block:
-        text = block.group(1)
-    else:
-        text = re.sub(FENCE_START, "", answer)  # a code block that was never closed
+    text = block.group(1) if block else re.sub(FENCE_START, "", answer)
     text = text.strip()
 
-    # A query starts with SELECT, or with WITH if it defines a helper table first.
-    if not STARTS_WITH_WITH.match(text):
-        select = SELECT_WORD.search(text)
-        if not select:
-            return ""
-        text = text[select.start() :]
+    # A query starts with SELECT, or with WITH <name> AS (...) if it defines a CTE first.
+    candidates = [match.start() for pattern in (CTE_START, SELECT_WORD) if (match := pattern.search(text))]
+    if not candidates:
+        return ""
+    text = text[min(candidates) :]
 
     # Cut at the first semicolon that really ends a statement.
     # A semicolon inside quotes does not end it.

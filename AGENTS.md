@@ -12,6 +12,9 @@ pip install pre-commit==4.7.0 && pre-commit install  # hooks run before every co
 pytest                                               # unit tests
 coverage run -m pytest && coverage report            # the unit tests with coverage, as in CI
 pytest imagebench/tests                              # unit tests of the image benchmark
+mypy                                                 # strict static type checks
+vulture                                              # dead-code check
+lint-imports                                         # sqlbench module boundary contracts
 pre-commit run --all-files                           # every hook, as CI runs them
 ```
 
@@ -33,4 +36,3 @@ The benchmarks themselves run in GitHub Actions (`benchmark.yml`, `image.yml`, `
 - No dead code: no unused functions, arguments, settings or commented-out code.
 - Comments say why, not what: no section banners, no emoji, no docstrings that repeat the signature, no marketing words.
 - A new dependency, tool, limit or threshold gets a short entry in DECISIONS.md: why, and which alternative was rejected.
-- Commits are authored as `Zuhal Karadavut <94466074+zuhalsicim@users.noreply.github.com>`; a message says what changed and why, with no trailers.

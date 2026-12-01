@@ -2,6 +2,7 @@
 
 import csv
 from pathlib import Path
+from typing import Any
 
 from sqlbench.sampling import choose_indices
 
@@ -28,14 +29,14 @@ def spread(values: list[float]) -> float:
     return (max(values) - min(values)) / mean
 
 
-def summarise(result: dict) -> dict:
+def summarise(result: dict[str, Any]) -> dict[str, Any]:
     """Turn the per-image records of one setting into the numbers for the table."""
     first_pass = [row for row in result["images"] if row["repeat"] == 0]
     seconds = [row["seconds"] for row in first_pass]
     # For every prompt that was generated more than once: the spread of its times.
-    by_prompt = {}
+    by_prompt: dict[int, list[float]] = {}
     for row in result["images"]:
-        by_prompt.setdefault(row["prompt_number"], []).append(row["seconds"])
+        by_prompt.setdefault(int(row["prompt_number"]), []).append(float(row["seconds"]))
     spreads = [spread(times) for times in by_prompt.values() if len(times) > 1]
     return {
         "images": len(first_pass),
@@ -48,7 +49,7 @@ def summarise(result: dict) -> dict:
     }
 
 
-def make_table(results: dict[str, dict], scores: dict[str, dict]) -> str:
+def make_table(results: dict[str, dict[str, Any]], scores: dict[str, dict[str, Any]]) -> str:
     """Return the Markdown table. `results` maps a setting to its result file, `scores` to its quality scores."""
     lines = [
         (

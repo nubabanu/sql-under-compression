@@ -42,6 +42,23 @@ def test_query_that_starts_with_with():
     assert extract_sql(answer) == answer[:-1]
 
 
+def test_sentence_before_a_cte_query():
+    query = "WITH old AS (SELECT * FROM singer WHERE age > 40) SELECT count(*) FROM old"
+    answer = f"Here is a query with a helper table: {query};"
+    assert extract_sql(answer) == query
+
+
+def test_recursive_cte_query():
+    query = "WITH RECURSIVE cnt(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM cnt WHERE x < 3) SELECT x FROM cnt"
+    assert extract_sql(f"Answer:\n{query};") == query
+
+
+def test_code_block_with_sqlite3_language_tag():
+    query = "WITH old AS (SELECT 1) SELECT * FROM old"
+    assert extract_sql(f"```sqlite3\n{query};\n```") == query
+    assert extract_sql(f"```sqlite3\n{query}") == query
+
+
 def test_code_block_that_was_never_closed():
     assert extract_sql("```sql\nSELECT 1") == "SELECT 1"
 

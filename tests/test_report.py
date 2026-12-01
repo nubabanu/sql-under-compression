@@ -118,7 +118,7 @@ def test_second_pass_line_shows_an_error_of_pruna():
 def answers(rows):
     """A result file with an answer text and an outcome per question, with made-up content."""
     one = result([correct for _, correct in rows])
-    for row, (text, _) in zip(one["per_question"], rows):
+    for row, (text, _) in zip(one["per_question"], rows, strict=True):
         row["answer"] = row["sql"] = text
     return one
 

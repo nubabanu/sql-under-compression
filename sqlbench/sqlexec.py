@@ -5,6 +5,7 @@ import sqlite3
 import time
 from collections import Counter
 from pathlib import Path
+from typing import Any
 
 ORDER_BY = re.compile(r"\border\s+by\b", re.IGNORECASE)
 MAX_ROWS = 100_000
@@ -19,7 +20,7 @@ def open_read_only(db_path: str | Path) -> sqlite3.Connection:
     return connection
 
 
-def run_query(db_path: str | Path, sql: str) -> list[tuple]:
+def run_query(db_path: str | Path, sql: str) -> list[tuple[Any, ...]]:
     """Run one query and return its rows.
 
     A query that runs too long or returns too many rows raises sqlite3.Error.
@@ -30,7 +31,7 @@ def run_query(db_path: str | Path, sql: str) -> list[tuple]:
     deadline = time.monotonic() + TIMEOUT_SECONDS
     connection.set_progress_handler(lambda: time.monotonic() > deadline, 100_000)
     try:
-        rows = connection.execute(sql).fetchmany(MAX_ROWS + 1)
+        rows: list[tuple[Any, ...]] = connection.execute(sql).fetchmany(MAX_ROWS + 1)
     finally:
         connection.close()
     if len(rows) > MAX_ROWS:
@@ -43,7 +44,7 @@ def has_order_by(sql: str) -> bool:
     return ORDER_BY.search(sql) is not None
 
 
-def same_result(predicted: list[tuple], gold: list[tuple], ordered: bool) -> bool:
+def same_result(predicted: list[tuple[Any, ...]], gold: list[tuple[Any, ...]], ordered: bool) -> bool:
     """Return True if both results hold the same rows.
 
     Columns must be in the same order. Rows must be in the same order only
@@ -57,7 +58,7 @@ def same_result(predicted: list[tuple], gold: list[tuple], ordered: bool) -> boo
     return Counter(predicted) == Counter(gold)
 
 
-def _round_floats(row: tuple) -> tuple:
+def _round_floats(row: tuple[Any, ...]) -> tuple[Any, ...]:
     """Round floats so that 3.3333333333333335 and 3.333333333333333 count as equal."""
     return tuple(round(value, 6) if isinstance(value, float) else value for value in row)
 

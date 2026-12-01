@@ -10,6 +10,7 @@ questions in these two orders: the 200 questions alone, and all 1034.
 
 import sys
 from pathlib import Path
+from typing import Any
 
 from make_table import read_files
 from sqlbench.order import (
@@ -31,9 +32,10 @@ CONDITIONS = ["baseline", "reset", "no-repack", "reset-no-repack"]
 ALONE, INSIDE = "200", "1034"
 
 
-def read_runs(folder: Path) -> tuple[dict[str, dict], dict[str, str]]:
+def read_runs(folder: Path) -> tuple[dict[str, dict[str, Any]], dict[str, str]]:
     """Read the result file and llama.cpp's load log of every run in `folder`, by run name."""
-    results, load_logs = {}, {}
+    results: dict[str, dict[str, Any]] = {}
+    load_logs: dict[str, str] = {}
     for condition in CONDITIONS:
         for questions in (ALONE, INSIDE):
             name = f"{condition}-{questions}"
@@ -61,11 +63,13 @@ def main() -> None:
 
     print(f"The two orders ({folder}):\n")
     for condition in complete:
-        alone, inside = results[f"{condition}-{ALONE}"], results[f"{condition}-{INSIDE}"]
+        alone_run_data = results[f"{condition}-{ALONE}"]
+        inside_run_data = results[f"{condition}-{INSIDE}"]
+        diff_pred = other_predecessor(alone_run_data, inside_run_data)
         print(
             f"- {condition}: the shared questions come in the same relative order: "
-            f"{'yes' if same_relative_order(alone, inside) else 'no'}. "
-            f"{other_predecessor(alone, inside)} of them follow a different question in the two orders."
+            f"{'yes' if same_relative_order(alone_run_data, inside_run_data) else 'no'}. "
+            f"{diff_pred} of them follow a different question in the two orders."
         )
     print("\nHow the prompts were read:\n")
     print("".join(reading))

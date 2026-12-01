@@ -16,9 +16,9 @@ One file, `.pre-commit-config.yaml`, lists every check with a pinned version. Th
 
 One fast tool for lint, import order and formatting. Ruff did not run here before. The settings are ruff's default rules and lines up to 120 characters, as in the other repositories; formatting changed only the layout (the syntax tree of every file is the same). Two files catch every exception on purpose, to write the error into the result file instead of stopping the run; `pyproject.toml` turns the blind-except rule off for those two files only. Rejected: flake8, isort and black, three tools for what ruff does alone.
 
-### No type checker yet
+### mypy --strict, vulture and import-linter
 
-On 29 Nov 2026 `mypy --strict` reported 194 errors in 20 of 30 files. 163 of them are missing type annotations (`no-untyped-def`, `no-untyped-call`, `type-arg`); the other 31 need reading one by one. Adding the annotations touches most functions, so it is a change of its own, reviewed on its own, not a lint fix. Until then mypy is not a hook.
+`mypy --strict` checks `sqlbench/`, `imagebench/`, the top-level benchmark scripts and the unit tests in CI (`benchmark.yml` job `tests`), with `ignore_missing_imports` scoped only to the heavy ML runtime wheels (`llama_cpp`, `pruna`, `torch`, `diffusers`, `transformers`) that the fast unit-test job deliberately omits. `vulture` enforces the zero-dead-code rule automatically, and `import-linter` enforces two contracts on `sqlbench`: top-down layering (`report`, `order` and `prompt` above the leaf helpers) and mutual independence across `sqlexec`, `sqlclean`, `stats`, `sampling`, `checksum` and `settings`. Rejected: running `mypy` inside pre-commit with an isolated hook environment, which either misses project imports or duplicates `requirements-dev.txt`.
 
 ### typos
 
@@ -99,3 +99,7 @@ llama.cpp keeps a re-arranged copy of most q4_k_m weights for faster CPU kernels
 ### llama.cpp's log: `--llama-log`
 
 `evaluate.py` keeps llama.cpp quiet unless `--llama-log` is given (llama-cpp-python's `verbose`). The order workflow sets it in every run and keeps the lines about the weight buffers, as `benchmark.yml` keeps them from the log of `compress.py`. Rejected: the buffers from `compress.py`'s log, which show how pruna loaded the model, not how `evaluate.py` did.
+
+### Why prompt batch size changes q4_k_m answers
+
+When llama.cpp reuses the KV cache prefix shared with the previous question, `n_p_eval` (`prompt_tokens_read`) shrinks from the full ChatML + `CREATE TABLE` prompt to only the suffix after the shared prefix. Inside `ggml-cpu`, prompt evaluation dispatches batched matrix-matrix kernels (`GEMM`, `n_tokens > 1`) whose SIMD tile width and floating-point accumulation order depend on batch length and whether weights live in the `CPU_REPACK` interleaved layout (`q4_K_8x8`), whereas single-token decode dispatches `GEMV` (`n_tokens = 1`). Even at `temperature = 0.0`, floating-point addition is non-associative, so two prompt batch sizes can shift pre-attention or MLP logits in the last mantissa bits and flip greedy `argmax` on near-tied tokens. Isolating `--reset` (`llm.reset()`) and `--no-repack` (`use_extra_bufts = False`) in `order.yml` separates prefix-cache batching from weight repacking directly.

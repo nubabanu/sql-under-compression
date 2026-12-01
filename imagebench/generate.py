@@ -16,6 +16,7 @@ import sys
 import time
 import traceback
 from pathlib import Path
+from typing import Any
 
 import diffusers
 import pruna
@@ -51,14 +52,14 @@ def peak_memory_bytes() -> int:
     raise RuntimeError("no VmHWM line")
 
 
-def runner_info() -> dict:
+def runner_info() -> dict[str, Any]:
     """Describe the machine, because speed depends on it."""
-    cpu_lines = Path("/proc/cpuinfo").read_text().splitlines()
+    cpu_lines = Path("/proc/cpuinfo").read_text(encoding="utf-8").splitlines()
     return {
         "name": os.environ.get("RUNNER_NAME", "unknown"),
         "cpu_model": next(line.split(":", 1)[1].strip() for line in cpu_lines if line.startswith("model name")),
         "cpu_count": os.cpu_count(),
-        "memory_bytes": int(Path("/proc/meminfo").read_text().split()[1]) * 1024,
+        "memory_bytes": int(Path("/proc/meminfo").read_text(encoding="utf-8").split()[1]) * 1024,
         "image": f"{os.environ.get('ImageOS', 'unknown image')} {os.environ.get('ImageVersion', '')}".strip(),
     }
 
@@ -67,7 +68,7 @@ def folder_size(folder: Path) -> int:
     return sum(path.stat().st_size for path in folder.rglob("*") if path.is_file())
 
 
-def measure(name: str, out_dir: Path, result: dict) -> None:
+def measure(name: str, out_dir: Path, result: dict[str, Any]) -> None:
     prompts_file = hf_hub_download(PROMPTS_REPO, PROMPTS_FILE, repo_type="dataset", revision=PROMPTS_REVISION)
     prompts = read_prompts(prompts_file, PROMPT_COUNT, SEED)
 
@@ -81,7 +82,7 @@ def measure(name: str, out_dir: Path, result: dict) -> None:
         pipe = smash(model=pipe, smash_config=SmashConfig(CANDIDATES[name], device="cpu"))
         result["smash_seconds"] = time.perf_counter() - start
 
-    def make_image(number: int):
+    def make_image(number: int) -> tuple[Any, float, bool]:
         """Generate the image for one prompt. The seed depends only on the prompt number."""
         generator = torch.Generator("cpu").manual_seed(SEED + number)
         start = time.perf_counter()
@@ -139,7 +140,7 @@ def measure(name: str, out_dir: Path, result: dict) -> None:
 def main() -> None:
     name, out_dir = sys.argv[1], Path(sys.argv[2])
     out_dir.mkdir(parents=True, exist_ok=True)
-    result = {
+    result: dict[str, Any] = {
         "setting": name,
         "smash_config": CANDIDATES[name],
         "model_id": MODEL_ID,

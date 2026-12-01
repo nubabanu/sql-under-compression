@@ -21,7 +21,7 @@ def main() -> None:
     scores = json.loads(scores_path.read_text(encoding="utf-8")) if scores_path.exists() else {}
 
     print(make_table(results, scores))
-    for name, result in results.items():
+    for result in results.values():
         if "error" not in result:
             runner = result["runner"]
             print(
