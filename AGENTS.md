@@ -24,6 +24,7 @@ The benchmarks themselves run in GitHub Actions (`benchmark.yml`, `image.yml`); 
 - `imagebench/`: the image benchmark, with its own requirements and tests; `.github/workflows/image.yml` runs it.
 - `results/` and the other `results-*/` folders: the published runs. The README says which run each one holds.
 - `tests/`: the unit tests.
+- `CITATION.cff`: how to cite the work. GitHub shows it as "Cite this repository", and Zenodo takes the record from it when a release is archived.
 
 ## Rules for every change
 

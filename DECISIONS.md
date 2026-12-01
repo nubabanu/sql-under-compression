@@ -63,3 +63,7 @@ GitHub's code scanning for the Python code: injection, path traversal, unsafe de
 ### AGENTS.md
 
 The contributor guide (setup, checks, layout, rules for every change) is `AGENTS.md`, the file name that coding tools also read, so there is one guide for everyone. Rejected: rules spread over the README, where nobody looks for them before a change.
+
+### CITATION.cff
+
+The citation record is a `CITATION.cff` at the top level: GitHub turns it into "Cite this repository", and Zenodo reads it when it archives a release and gives it a DOI, so the author, ORCID and summary are written once. It names no version or date; the release tag carries those. Rejected: a `.zenodo.json` next to it, which would hold the same record twice.

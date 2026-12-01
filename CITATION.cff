@@ -1,0 +1,23 @@
+cff-version: 1.2.0
+message: "If you use this benchmark or its results, please cite it as below."
+type: software
+title: "sql-under-compression: Qwen2.5-Coder-1.5B at four llama.cpp precisions on all 1,034 Spider questions"
+abstract: >-
+  Qwen2.5-Coder-1.5B-Instruct compressed with llama.cpp (through pruna) at f16, q8_0, q5_k_m and
+  q4_k_m, each answer executed on SQLite for all 1,034 Spider dev questions. The 4-bit copy loses
+  3.2 points against f16 (59 questions lost, 26 gained, p < 0.001 in the exact sign test); 8-bit
+  and 5-bit lose nothing measurable. A first run of 200 questions could not see the loss.
+authors:
+  - family-names: Karadavut
+    given-names: Zuhal
+    orcid: "https://orcid.org/0009-0008-0228-3282"
+repository-code: "https://github.com/zuhalsicim/sql-under-compression"
+url: "https://zuhalsicimkaradavut.com/projects/sql-under-compression/"
+license: MIT
+keywords:
+  - llm-evaluation
+  - quantization
+  - text-to-sql
+  - llama.cpp
+  - spider
+  - sign-test
