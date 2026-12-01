@@ -1,12 +1,17 @@
 """Step 3: ask the model the questions, check its SQL, and measure memory and speed.
 
 Usage: python evaluate.py model data/spider 200 output/q4_k_m.json
+       python evaluate.py model data/spider 1034 output/q4_k_m.json --threads 2 --reset --llama-log
 
 This script loads the GGUF file with llama-cpp-python only. It does not import
 pruna or PyTorch, so the measured memory is the memory of the model and not
 of the tools that made it. It runs on Linux only (it reads /proc).
+
+The options exist for the order experiment (.github/workflows/order.yml).
+Without them the script runs as it did for the published runs.
 """
 
+import argparse
 import json
 import os
 import sys
@@ -54,9 +59,70 @@ def runner_info() -> dict:
     }
 
 
+def parse_arguments() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(
+        description="Ask the model the questions, check its SQL, measure memory and speed."
+    )
+    parser.add_argument("model_dir", type=Path, help="the folder that compress.py wrote")
+    parser.add_argument("spider_dir", type=Path, help="the Spider folder that fetch_spider.py wrote")
+    parser.add_argument("question_count", type=int, help="how many questions to ask (1034 = all)")
+    parser.add_argument("result_path", type=Path, help="where to write the result file")
+    parser.add_argument(
+        "--threads", type=int, default=os.cpu_count(), help="threads for llama.cpp (default: one per CPU)"
+    )
+    parser.add_argument(
+        "--reset",
+        action="store_true",
+        help="clear llama.cpp's cache before every question, so that it reads every prompt in full",
+    )
+    parser.add_argument(
+        "--no-repack",
+        action="store_true",
+        help="no re-arranged copy of the weights for llama.cpp's faster CPU kernels (its --no-repack)",
+    )
+    parser.add_argument(
+        "--llama-log", action="store_true", help="print llama.cpp's own log, among it the buffers of the weights"
+    )
+    return parser.parse_args()
+
+
+def load_model(model_path: Path, threads: int, repack: bool, log: bool) -> llama_cpp.Llama:
+    """Load the GGUF file. Without repack llama.cpp computes with the weights as they lie in the file."""
+
+    def load() -> llama_cpp.Llama:
+        return llama_cpp.Llama(
+            model_path=str(model_path),
+            n_ctx=N_CTX,
+            n_threads=threads,
+            n_threads_batch=threads,
+            n_gpu_layers=0,
+            verbose=log,
+        )
+
+    if repack:
+        return load()
+    # llama.cpp turns the re-arranged copy off with the model parameter use_extra_bufts.
+    # llama-cpp-python 0.3.36 has that field, but its Llama class never sets it and
+    # starts from llama_model_default_params(). So for this one load that function
+    # returns the defaults with this one field changed; the binary stays the same.
+    library_defaults = llama_cpp.llama_cpp.llama_model_default_params
+
+    def defaults_without_repack() -> llama_cpp.llama_model_params:
+        params = library_defaults()
+        params.use_extra_bufts = False
+        return params
+
+    llama_cpp.llama_cpp.llama_model_default_params = defaults_without_repack
+    try:
+        return load()
+    finally:
+        llama_cpp.llama_cpp.llama_model_default_params = library_defaults
+
+
 def main() -> None:
-    model_dir, spider_dir = Path(sys.argv[1]), Path(sys.argv[2])
-    question_count, result_path = int(sys.argv[3]), Path(sys.argv[4])
+    arguments = parse_arguments()
+    model_dir, spider_dir = arguments.model_dir, arguments.spider_dir
+    question_count, result_path = arguments.question_count, arguments.result_path
     model_path = model_dir / "model.gguf"
 
     all_questions = json.loads((spider_dir / "dev.json").read_text(encoding="utf-8"))
@@ -72,15 +138,8 @@ def main() -> None:
         run_query(database_of(index), all_questions[index]["query"])
     memory_before_model = memory_status()
 
-    threads = os.cpu_count()
-    llm = llama_cpp.Llama(
-        model_path=str(model_path),
-        n_ctx=N_CTX,
-        n_threads=threads,
-        n_threads_batch=threads,
-        n_gpu_layers=0,
-        verbose=False,
-    )
+    threads = arguments.threads
+    llm = load_model(model_path, threads, repack=not arguments.no_repack, log=arguments.llama_log)
     llm("SELECT", max_tokens=1)  # one untimed call, so that the first question does not pay for loading
 
     # Part 1: generate all answers. Nothing the model wrote is run yet,
@@ -88,6 +147,8 @@ def main() -> None:
     rows = []
     for index in indices:
         prompt = build_prompt(read_schema(database_of(index)), all_questions[index]["question"])
+        if arguments.reset:
+            llm.reset()  # forget the prompt before, so that nothing of it is reused
         llama_cpp.llama_perf_context_reset(llm.ctx)  # set llama.cpp's own counters to zero
         start = time.perf_counter()
         output = llm(prompt, max_tokens=MAX_TOKENS, temperature=0.0)  # temperature 0 = always the most likely token
@@ -147,7 +208,14 @@ def main() -> None:
         "prompt_tokens_per_second": sum(row["prompt_tokens_read"] for row in rows)
         / sum(row["prompt_seconds"] for row in rows),
         "answers_cut_at_max_tokens": sum(row["finish_reason"] == "length" for row in rows),
-        "settings": {"n_ctx": N_CTX, "max_tokens": MAX_TOKENS, "threads": threads, "temperature": 0.0},
+        "settings": {
+            "n_ctx": N_CTX,
+            "max_tokens": MAX_TOKENS,
+            "threads": threads,
+            "temperature": 0.0,
+            "reset_before_every_question": arguments.reset,
+            "use_extra_bufts": not arguments.no_repack,
+        },
         "runner": runner_info(),
         "llama_cpp_python_version": llama_cpp.__version__,
         "llama_cpp_system_info": llama_cpp.llama_print_system_info().decode(),

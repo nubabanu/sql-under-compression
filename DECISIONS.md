@@ -67,3 +67,35 @@ The contributor guide (setup, checks, layout, rules for every change) is `AGENTS
 ### CITATION.cff
 
 The citation record is a `CITATION.cff` at the top level: GitHub turns it into "Cite this repository", and Zenodo reads it when it archives a release and gives it a DOI, so the author, ORCID and summary are written once. It names no version or date; the release tag carries those. Rejected: a `.zenodo.json` next to it, which would hold the same record twice.
+
+## The order experiment
+
+Why does q4_k_m answer a few questions differently when other questions come before them? `.github/workflows/order.yml` asks the 200 questions of the first run in its order and inside all 1034 questions, under several conditions; `order_table.py` compares the two orders. The README says what it found.
+
+### A workflow of its own
+
+The experiment needs another job graph than `benchmark.yml`: one job compresses q4_k_m once, every condition and order runs on a machine of its own with that file, and a last job compares the orders. `benchmark.yml`, which wrote the published runs, stays as it is. A run may take up to 360 minutes, GitHub's limit for a job on its machines, because the 1034 questions with a cleared cache take hours. Rejected: more inputs on `benchmark.yml`, which compresses the model again on every machine and would mix two kinds of run in one file.
+
+### One model file for every run
+
+pruna writes a GGUF file whose SHA-256 changes from build to build, because the file stores the name of a temporary folder (README, Limits). So the workflow compresses once, hands the file to every run as an artifact, and every run checks its SHA-256 before it starts; every result file records it again. Whether it is the same file as in the published runs cannot be shown by a checksum: those runs recorded none (`results/`, `results-full-dev/`) or three different ones (`results-q4-repeat/`). The answers show it instead: the baseline has to give the published answers, question by question. Rejected: compressing in every job, after which a difference between two runs could also come from the file.
+
+### The second order replays the whole accuracy run
+
+In the accuracy run every question came right after the one before it in the dataset, and llama.cpp reused whatever start of the prompt the two had in common. What a question finds in the cache was computed by earlier questions, some of them many questions earlier: the schema of a database is read once, at its first question. So the run "inside the 1034" asks all 1034 questions in the order of the accuracy run (`evaluate.py` with 1034 questions), and the table looks at the 200 only. Rejected: asking only the 200 questions, each after the question that came before it in the dataset; the cache would then hold values computed in another way than in the accuracy run.
+
+### Two threads
+
+The published runs used 2 threads on machines with 2 vCPUs. Since the repository is public, GitHub's standard Linux machine has 4 vCPUs, and `evaluate.py` takes one thread per CPU unless told otherwise. The experiment sets `--threads 2`, so that only the condition under test differs from the published runs. Rejected: 4 threads, which add a second change, how the work is split between threads, before the baseline could show that nothing else changed.
+
+### Clearing the cache: `--reset`
+
+`llm.reset()` before every question: llama-cpp-python then reuses nothing of the prompt before, and llama.cpp reads every prompt from its first token, in the same batches whatever came before. Rejected: a new `Llama` object for every question, which loads the model again each time and would put the loading into the time per question.
+
+### Turning the re-arranged weights off: `--no-repack`
+
+llama.cpp keeps a re-arranged copy of most q4_k_m weights for faster CPU kernels unless its model parameter `use_extra_bufts` is false; its command-line programs call this `--no-repack`. llama-cpp-python 0.3.36 has the field in `llama_model_params`, but its `Llama` class never sets it. For the one load, `evaluate.py` therefore swaps the function that `Llama` takes its default parameters from for one that returns the same defaults with this field false, and puts the original back afterwards. The library and its compiled code stay the same; only where the weights lie and which kernels read them change. llama.cpp's own load log shows it: with `--no-repack` it reports the `CPU_Mapped` buffer of the file and no `CPU_REPACK` buffer (`results-order/*/q4_k_m.llama_load.txt`). Rejected: building llama-cpp-python 0.3.36 from source with `-DGGML_CPU_REPACK=OFF`; a source build is compiled for the CPU of the machine it runs on and with other flags than the published wheel, so more than the repack would change.
+
+### llama.cpp's log: `--llama-log`
+
+`evaluate.py` keeps llama.cpp quiet unless `--llama-log` is given (llama-cpp-python's `verbose`). The order workflow sets it in every run and keeps the lines about the weight buffers, as `benchmark.yml` keeps them from the log of `compress.py`. Rejected: the buffers from `compress.py`'s log, which show how pruna loaded the model, not how `evaluate.py` did.

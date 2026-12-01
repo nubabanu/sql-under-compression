@@ -15,12 +15,12 @@ pytest imagebench/tests                              # unit tests of the image b
 pre-commit run --all-files                           # every hook, as CI runs them
 ```
 
-The benchmarks themselves run in GitHub Actions (`benchmark.yml`, `image.yml`); the README says how.
+The benchmarks themselves run in GitHub Actions (`benchmark.yml`, `image.yml`, `order.yml`); the README says how.
 
 ## Layout
 
-- The steps of a run are scripts at the top level: `fetch_spider.py`, `compress.py` (pruna's `llama_cpp` algorithm), `evaluate.py`, `evaluate_with_pruna.py` (the second pass) and `make_table.py`. `compare_runs.py` compares two runs.
-- `sqlbench/`: prompt, SQL cleaning and execution, checksums, sampling, statistics, report.
+- The steps of a run are scripts at the top level: `fetch_spider.py`, `compress.py` (pruna's `llama_cpp` algorithm), `evaluate.py`, `evaluate_with_pruna.py` (the second pass) and `make_table.py`. `compare_runs.py` compares two runs, `order_table.py` the two question orders of the order experiment (`.github/workflows/order.yml`).
+- `sqlbench/`: prompt, SQL cleaning and execution, checksums, sampling, statistics, report, the comparison of two question orders.
 - `imagebench/`: the image benchmark, with its own requirements and tests; `.github/workflows/image.yml` runs it.
 - `results/` and the other `results-*/` folders: the published runs. The README says which run each one holds.
 - `tests/`: the unit tests.
@@ -28,7 +28,7 @@ The benchmarks themselves run in GitHub Actions (`benchmark.yml`, `image.yml`); 
 
 ## Rules for every change
 
-- Every number in the README comes from a file in `results/`, `results-full-dev/`, `results-q4-repeat/`, `results-image/` or `results-image-first-try/`, and the README names the CI run that wrote it. `make_table.py` writes the tables; never type a number by hand.
+- Every number in the README comes from a file in `results/`, `results-full-dev/`, `results-q4-repeat/`, `results-order/`, `results-image/` or `results-image-first-try/`, and the README names the CI run that wrote it. `make_table.py` and `order_table.py` write the tables; never type a number by hand.
 - Result files are written by the code. Never edit one by hand; run the code again.
 - No dead code: no unused functions, arguments, settings or commented-out code.
 - Comments say why, not what: no section banners, no emoji, no docstrings that repeat the signature, no marketing words.
