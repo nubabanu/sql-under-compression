@@ -23,7 +23,8 @@ from sqlbench.order import (
     same_relative_order,
     weights,
 )
-from sqlbench.report import describe_agreement
+from sqlbench.report import describe_agreement, describe_differences
+from sqlbench.settings import BASELINE
 
 PRECISION = "q4_k_m"
 # The conditions in the order of the table. A condition without both runs is left out.
@@ -79,6 +80,14 @@ def main() -> None:
         if name in results:
             print(f"{name} against {published}:")
             print(describe_agreement(read_files(published, ".json"), {PRECISION: results[name]}))
+    # Does the loss against f16 hold under every condition? f16 comes from the
+    # accuracy run; it was not run under these conditions, but it gave the same
+    # 200 answers in both orders, so the cache did not change its answers.
+    f16 = read_files(inside_run, ".json")[BASELINE]
+    print(f"Every run of all {INSIDE} questions against {BASELINE} of {inside_run}:\n")
+    for condition in complete:
+        print(f"{condition}-{INSIDE}:")
+        print(describe_differences({BASELINE: f16, PRECISION: results[f"{condition}-{INSIDE}"]}))
     print("Model file:\n")
     print(describe_model_file(results))
     print("Weights, from llama.cpp's load log:\n")
