@@ -102,7 +102,9 @@ llama.cpp keeps a re-arranged copy of most q4_k_m weights for faster CPU kernels
 
 ### Why prompt batch size changes q4_k_m answers
 
-When llama.cpp reuses the KV cache prefix shared with the previous question, `n_p_eval` (`prompt_tokens_read`) shrinks from the full ChatML + `CREATE TABLE` prompt to only the suffix after the shared prefix. Inside `ggml-cpu`, prompt evaluation dispatches batched matrix-matrix kernels (`GEMM`, `n_tokens > 1`) whose SIMD tile width and floating-point accumulation order depend on batch length and whether weights live in the `CPU_REPACK` interleaved layout (`q4_K_8x8`), whereas single-token decode dispatches `GEMV` (`n_tokens = 1`). Even at `temperature = 0.0`, floating-point addition is non-associative, so two prompt batch sizes can shift pre-attention or MLP logits in the last mantissa bits and flip greedy `argmax` on near-tied tokens. Isolating `--reset` (`llm.reset()`) and `--no-repack` (`use_extra_bufts = False`) in `order.yml` separates prefix-cache batching from weight repacking directly.
+What run 46616532833 measured: when llama.cpp reuses the start of the previous prompt, it reads fewer prompt tokens (`prompt_tokens_read`), and the two orders read 72 of the 200 prompts with another number of tokens. All 11 texts that changed are among these 72. Clearing the cache before every question (`--reset`, `llm.reset()`) or keeping no re-arranged copy of the weights (`--no-repack`, `use_extra_bufts = False`) each removed every difference. So both are needed: the reused prefix decides which tokens are computed together, and only the re-arranged q4_k_m weights give another result for another grouping.
+
+What it did not measure: in which kernel, and for which groupings, the numbers differ. A likely reason, not tested here, is that llama.cpp computes a batch of prompt tokens with other matrix routines than a single token, and that a floating-point sum in another order can differ in the last bits, enough to flip a greedy choice between two nearly tied tokens. Rejected: stating that reason as a finding, which would need a run that logs the logits of one prompt in both groupings.
 
 ### Three conditions, not four
 
