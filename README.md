@@ -2,6 +2,8 @@
 
 [![benchmark](https://github.com/zuhalsicim/sql-under-compression/actions/workflows/benchmark.yml/badge.svg)](https://github.com/zuhalsicim/sql-under-compression/actions/workflows/benchmark.yml) [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24711638.svg)](https://doi.org/10.5281/zenodo.24711638)
 
+**Live explorer:** [HF Space](https://huggingface.co/spaces/ZuhalSicim/sql-under-compression-explorer) · **Dataset:** [all 1,034 answers](https://huggingface.co/datasets/ZuhalSicim/sql-under-compression) · **Project page & proof:** [zuhalsicimkaradavut.com/projects/sql-under-compression](https://zuhalsicimkaradavut.com/projects/sql-under-compression/) · **Author:** [Zuhal Karadavut (Zuhal Sicim · @zuhalsicim)](https://zuhalsicimkaradavut.com)
+
 When a small open language model is compressed with [pruna](https://github.com/PrunaAI/pruna),
 how many correct SQL answers does it lose, and what does it save in file size, memory and speed?
 
