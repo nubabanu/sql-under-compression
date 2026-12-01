@@ -35,3 +35,16 @@ def test_asking_for_too_many_questions_fails():
         choose_indices(10, 11, seed=1)
     with pytest.raises(ValueError):
         choose_indices(10, 0, seed=1)
+
+
+def test_all_questions_are_asked_in_the_order_of_the_dataset():
+    # The accuracy run asked all 1034 questions: each one right after the
+    # question before it in the dataset. The order experiment replays this order.
+    assert choose_indices(1034, 1034, SEED) == list(range(1034))
+
+
+def test_the_sampled_questions_keep_their_order_inside_the_full_run():
+    # The 200 questions of the first run appear in the run of all 1034 in the
+    # same relative order; only the questions between them differ.
+    sample, everything = choose_indices(1034, FULL_QUESTIONS, SEED), choose_indices(1034, 1034, SEED)
+    assert [index for index in everything if index in set(sample)] == sample
