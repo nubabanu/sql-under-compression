@@ -14,6 +14,7 @@ authors:
 repository-code: "https://github.com/zuhalsicim/sql-under-compression"
 url: "https://zuhalsicimkaradavut.com/projects/sql-under-compression/"
 license: MIT
+doi: "10.5281/zenodo.24711638"
 keywords:
   - llm-evaluation
   - quantization

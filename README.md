@@ -1,6 +1,6 @@
 # SQL under compression
 
-[![benchmark](https://github.com/zuhalsicim/sql-under-compression/actions/workflows/benchmark.yml/badge.svg)](https://github.com/zuhalsicim/sql-under-compression/actions/workflows/benchmark.yml)
+[![benchmark](https://github.com/zuhalsicim/sql-under-compression/actions/workflows/benchmark.yml/badge.svg)](https://github.com/zuhalsicim/sql-under-compression/actions/workflows/benchmark.yml) [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24711638.svg)](https://doi.org/10.5281/zenodo.24711638)
 
 When a small open language model is compressed with [pruna](https://github.com/PrunaAI/pruna),
 how many correct SQL answers does it lose, and what does it save in file size, memory and speed?
