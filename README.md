@@ -4,6 +4,15 @@
 
 **Live explorer:** [HF Space](https://huggingface.co/spaces/ZuhalSicim/sql-under-compression-explorer) · **Dataset:** [all 1,034 answers](https://huggingface.co/datasets/ZuhalSicim/sql-under-compression) · **Project page & proof:** [zuhalsicimkaradavut.com/projects/sql-under-compression](https://zuhalsicimkaradavut.com/projects/sql-under-compression/) · **Author:** [Zuhal Karadavut (Zuhal Sicim · @zuhalsicim)](https://zuhalsicimkaradavut.com)
 
+![SQL Under Compression: Accuracy, Throughput, and CPU_REPACK RAM](assets/quantization_tradeoff.png)
+
+```python
+from datasets import load_dataset
+
+rows = load_dataset("ZuhalSicim/sql-under-compression", split="train")
+print(rows[0]["precision"], rows[0]["correct"])
+```
+
 When a small open language model is compressed with [pruna](https://github.com/PrunaAI/pruna),
 how many correct SQL answers does it lose, and what does it save in file size, memory and speed?
 
