@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Zuhal Karadavut
+
 """Score the stored images with pruna's EvaluationAgent and its built-in image metrics.
 
 Usage: python -m imagebench.score output-image base deepcache_2 deepcache_3

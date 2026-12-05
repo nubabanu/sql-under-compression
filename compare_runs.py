@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Zuhal Karadavut
+
 """Compare two runs: did a precision give the same answers, and was the model file the same?
 
 Usage: python compare_runs.py results results-q4-repeat/200-questions-machine-1

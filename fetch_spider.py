@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Zuhal Karadavut
+
 """Step 1: download the Spider development set and unpack what the benchmark needs.
 
 Usage: python fetch_spider.py data

@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Zuhal Karadavut
+
 """Generate the images of one setting and measure time and memory.
 
 Usage: python -m imagebench.generate deepcache_2 output-image

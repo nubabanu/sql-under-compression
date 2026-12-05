@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Zuhal Karadavut
+
 import hashlib
 
 from sqlbench.checksum import sha256_of_file

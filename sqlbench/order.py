@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Zuhal Karadavut
+
 """Compare the answers of one precision between two orders of the same questions.
 
 The order experiment (`.github/workflows/order.yml`) asks the 200 questions of

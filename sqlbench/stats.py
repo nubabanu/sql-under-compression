@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Zuhal Karadavut
+
 """The statistics: an interval for one accuracy, and a test for the difference between two."""
 
 import math

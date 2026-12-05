@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Zuhal Karadavut
+
 from sqlbench.prompt import SYSTEM_MESSAGE, build_prompt, read_schema
 
 

@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Zuhal Karadavut
+
 """Step 2: compress the model with pruna and save it as a GGUF file.
 
 Usage: python compress.py q4_k_m model

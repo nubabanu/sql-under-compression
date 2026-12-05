@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Zuhal Karadavut
+
 """Step 3: ask the model the questions, check its SQL, and measure memory and speed.
 
 Usage: python evaluate.py model data/spider 200 output/q4_k_m.json

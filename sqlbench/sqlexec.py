@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Zuhal Karadavut
+
 """Run SQL on a SQLite database and decide whether two results are the same."""
 
 import re

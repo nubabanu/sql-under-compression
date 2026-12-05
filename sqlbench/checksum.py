@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Zuhal Karadavut
+
 """A checksum of a file, to tell whether two runs used exactly the same model file."""
 
 import hashlib

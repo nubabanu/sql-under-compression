@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Zuhal Karadavut
+
 """Step 5: read the result files of one run and print the results table.
 
 Usage: python make_table.py output                     (the files of a new run)

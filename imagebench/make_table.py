@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Zuhal Karadavut
+
 """Print the table of the image benchmark from the files of one run.
 
 Usage: python -m imagebench.make_table output-image base deepcache_2 deepcache_3

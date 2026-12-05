@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Zuhal Karadavut
+
 """Turn the result files of one run into a Markdown table."""
 
 from typing import Any

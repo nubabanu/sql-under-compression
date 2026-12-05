@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Zuhal Karadavut
+
 import pytest
 
 from sqlbench.stats import most_even_split_below, sign_test, wilson_interval

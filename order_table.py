@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Zuhal Karadavut
+
 """Print the table of the order experiment: does the order of the questions change the answers of q4_k_m, and why?
 
 Usage: python order_table.py results-order results results-full-dev

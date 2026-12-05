@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Zuhal Karadavut
+
 """Step 4: compute the accuracy a second time, now with pruna's own evaluation tools.
 
 Usage: python evaluate_with_pruna.py model data/spider output/q4_k_m.json output/q4_k_m.pruna.json
