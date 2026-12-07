@@ -1,12 +1,20 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 Zuhal Karadavut
 
-"""Turn the result files of one run into a Markdown table."""
+"""Turn the result files of one run into a Markdown table.
+
+The accuracy run asked all 1034 questions of the Spider development set.
+File size and tokens per second come from a different run of 200 questions.
+Those two files stay separate: the full-dev summary refuses the shorter one.
+"""
 
 from typing import Any
 
 from sqlbench.settings import BASELINE, PRECISIONS
 from sqlbench.stats import most_even_split_below, sign_test, wilson_interval
+
+# Every question of the Spider development set. The speed run asked 200 of them.
+FULL_DEV_QUESTIONS = 1034
 
 HEADER = (
     "| Precision | File size | Peak memory | Tokens per second | Seconds per question "
@@ -15,12 +23,33 @@ HEADER = (
 )
 
 
+def full_dev_accuracy_summary(result: dict[str, Any]) -> dict[str, int]:
+    """Return the correct-answer count of the full Spider development run.
+
+    The 200-question run measured size and speed. That file has an accuracy
+    of its own, and passing it here would report the shorter run as the
+    full-dev result, so it raises instead of being added to the 1034.
+    """
+    questions = result.get("questions")
+    rows = result.get("per_question")
+    if questions != FULL_DEV_QUESTIONS:
+        raise ValueError(f"full-dev accuracy needs {FULL_DEV_QUESTIONS} questions, got {questions}")
+    if not isinstance(rows, list) or len(rows) != FULL_DEV_QUESTIONS:
+        count = len(rows) if isinstance(rows, list) else 0
+        raise ValueError(f"full-dev accuracy needs {FULL_DEV_QUESTIONS} answers, got {count}")
+    correct = sum(1 for row in rows if row["correct"])
+    if correct != result.get("correct"):
+        raise ValueError(f"correct count {result.get('correct')} does not match the {correct} correct answers")
+    return {"correct": correct, "questions": FULL_DEV_QUESTIONS}
+
+
 def make_table(results: dict[str, dict[str, Any]], accuracy_results: dict[str, dict[str, Any]] | None = None) -> str:
     """Return the results table. `results` maps a precision to its result file.
 
     File size, memory and speed always come from `results`. The two accuracy
-    columns come from `accuracy_results` if it is given: a second run that
-    asked more questions.
+    columns come from `accuracy_results` if it is given. When that second run
+    asked a different number of questions, it has to be the full development
+    set: the 200-question file is the speed run and is refused.
     """
     if accuracy_results is None:
         accuracy_results = results
@@ -39,7 +68,7 @@ def _row(
 ) -> str:
     if result is None or accuracy_result is None:
         return f"| {precision} | no result in this run | | | | | |"
-    correct, questions = accuracy_result["correct"], accuracy_result["questions"]
+    correct, questions = _accuracy_counts(result, accuracy_result)
     low, high = wilson_interval(correct, questions)
     accuracy = f"{correct}/{questions} = {correct / questions:.1%} ({low:.1%} to {high:.1%})"
     return (
@@ -51,6 +80,19 @@ def _row(
         f"| {accuracy} "
         f"| {_change(precision, accuracy_result, baseline)} |"
     )
+
+
+def _accuracy_counts(speed: dict[str, Any], accuracy: dict[str, Any]) -> tuple[int, int]:
+    """Return the accuracy file's own correct count and question count.
+
+    A different question count has to be the full development run. The two
+    counts are never added into one accuracy, and tokens per second stay in
+    the speed file rather than being averaged with the accuracy file.
+    """
+    if speed["questions"] == accuracy["questions"]:
+        return int(accuracy["correct"]), int(accuracy["questions"])
+    summary = full_dev_accuracy_summary(accuracy)
+    return summary["correct"], summary["questions"]
 
 
 def _change(precision: str, result: dict[str, Any], baseline: dict[str, Any] | None) -> str:

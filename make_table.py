@@ -7,7 +7,9 @@ Usage: python make_table.py output                     (the files of a new run)
        python make_table.py results                    (the published run with 200 questions)
        python make_table.py results results-full-dev   (the table in the README: size, memory and
                                                         speed from the first folder, accuracy
-                                                        from the second)
+                                                        from the second. The second folder has to
+                                                        be the 1034-question run; the 200-question
+                                                        speed run is refused as that accuracy.)
 """
 
 import json
