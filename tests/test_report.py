@@ -152,7 +152,7 @@ def test_accuracy_columns_can_come_from_a_second_run():
 
 
 def test_precision_missing_in_the_second_run_is_shown_as_missing():
-    table = make_table({"f16": result([True]), "q8_0": result([True])}, {"f16": result([True])})
+    table = make_table({"f16": result([True]), "q8_0": result([True])}, {"f16": result([True] * 1034)})
     assert "| q8_0 | no result in this run |" in table
 
 
@@ -233,6 +233,9 @@ def test_full_dev_accuracy_summary_rejects_a_200_question_file():
         full_dev_accuracy_summary(short)
     with pytest.raises(ValueError, match="needs 1034 questions, got 200"):
         make_table(_published("results-full-dev"), _published("results"))
+    speed = _published("results")
+    with pytest.raises(ValueError, match="needs 1034 questions, got 200"):
+        make_table(speed, speed.copy())
 
 
 def test_full_dev_accuracy_summary_keeps_the_published_counts():

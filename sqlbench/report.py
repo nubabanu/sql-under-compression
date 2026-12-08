@@ -47,14 +47,20 @@ def make_table(results: dict[str, dict[str, Any]], accuracy_results: dict[str, d
     """Return the results table. `results` maps a precision to its result file.
 
     File size, memory and speed always come from `results`. The two accuracy
-    columns come from `accuracy_results` if it is given. When that second run
-    asked a different number of questions, it has to be the full development
-    set: the 200-question file is the speed run and is refused.
+    columns come from `accuracy_results` if it is given. Whenever a second
+    mapping is supplied, it has to be the full development set: a 200-question
+    file is the speed run and is refused.
     """
-    if accuracy_results is None:
-        accuracy_results = results
+    require_full_dev = accuracy_results is not None
+    accuracy_source = results if accuracy_results is None else accuracy_results
     lines = [
-        _row(precision, results.get(precision), accuracy_results.get(precision), accuracy_results.get(BASELINE))
+        _row(
+            precision,
+            results.get(precision),
+            accuracy_source.get(precision),
+            accuracy_source.get(BASELINE),
+            require_full_dev=require_full_dev,
+        )
         for precision in PRECISIONS
     ]
     return HEADER + "\n".join(lines) + "\n"
@@ -65,10 +71,12 @@ def _row(
     result: dict[str, Any] | None,
     accuracy_result: dict[str, Any] | None,
     baseline: dict[str, Any] | None,
+    *,
+    require_full_dev: bool = False,
 ) -> str:
     if result is None or accuracy_result is None:
         return f"| {precision} | no result in this run | | | | | |"
-    correct, questions = _accuracy_counts(result, accuracy_result)
+    correct, questions = _accuracy_counts(accuracy_result, require_full_dev=require_full_dev)
     low, high = wilson_interval(correct, questions)
     accuracy = f"{correct}/{questions} = {correct / questions:.1%} ({low:.1%} to {high:.1%})"
     return (
@@ -82,14 +90,16 @@ def _row(
     )
 
 
-def _accuracy_counts(speed: dict[str, Any], accuracy: dict[str, Any]) -> tuple[int, int]:
+def _accuracy_counts(accuracy: dict[str, Any], *, require_full_dev: bool) -> tuple[int, int]:
     """Return the accuracy file's own correct count and question count.
 
-    A different question count has to be the full development run. The two
-    counts are never added into one accuracy, and tokens per second stay in
-    the speed file rather than being averaged with the accuracy file.
+    When a second accuracy mapping was supplied (`require_full_dev=True`),
+    it always goes through `full_dev_accuracy_summary` regardless of question
+    count, so a 200-question file is refused even when the speed run also has
+    200 questions. Single-run tables (`require_full_dev=False`) keep reading
+    the run's own counts directly.
     """
-    if speed["questions"] == accuracy["questions"]:
+    if not require_full_dev:
         return int(accuracy["correct"]), int(accuracy["questions"])
     summary = full_dev_accuracy_summary(accuracy)
     return summary["correct"], summary["questions"]
