@@ -8,6 +8,6 @@
 
 pruna==0.3.5
 # The newest llama-cpp-python that existed when pruna 0.3.5 was released.
-llama-cpp-python==0.3.36
+llama-cpp-python==0.3.38
 # Needed by the llama.cpp conversion script that pruna downloads.
 gguf==0.19.0
