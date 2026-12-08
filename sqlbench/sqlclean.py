@@ -10,7 +10,8 @@ import sqlite3
 FENCE_START = r"```(?:[a-zA-Z0-9_+-]*[ \t]*\r?\n)?"
 CODE_BLOCK = re.compile(FENCE_START + r"(.*?)```", re.DOTALL)
 CTE_START = re.compile(
-    r"\bwith\s+(?:recursive\s+)?(?:\w+|\"[^\"]+\"|'[^']+'|`[^`]+`|\[[^\]]+\])\s*(?:\([^)]*\)\s*)?as\s*\(",
+    r"\bwith\s+(?:recursive\s+)?(?:\w+|\"[^\"]+\"|'[^']+'|`[^`]+`|\[[^\]]+\])"
+    r"\s*(?:\([^)]*\)\s*)?as(?:\s+(?:not\s+)?materialized)?\s*\(",
     re.IGNORECASE,
 )
 SELECT_WORD = re.compile(r"\bselect\b", re.IGNORECASE)

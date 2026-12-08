@@ -45,6 +45,13 @@ def test_query_that_starts_with_with():
     assert extract_sql(answer) == answer[:-1]
 
 
+def test_materialized_cte_is_not_cut_at_the_inner_select():
+    query = "WITH old AS NOT MATERIALIZED (SELECT * FROM singer WHERE age > 40) SELECT count(*) FROM old"
+    assert extract_sql(f"{query};") == query
+    materialized = "WITH old AS MATERIALIZED (SELECT * FROM singer WHERE age > 40) SELECT count(*) FROM old"
+    assert extract_sql(f"{materialized};") == materialized
+
+
 def test_sentence_before_a_cte_query():
     query = "WITH old AS (SELECT * FROM singer WHERE age > 40) SELECT count(*) FROM old"
     answer = f"Here is a query with a helper table: {query};"
