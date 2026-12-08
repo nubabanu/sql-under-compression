@@ -109,3 +109,7 @@ What it did not measure: in which kernel, and for which groupings, the numbers d
 ### Three conditions, not four
 
 The workflow can also clear the cache and turn the copy off together (`reset-no-repack`), but run 46616532833 did not: each switch alone already left all 200 answers the same in both orders, so the combination had no difference left to remove, and it would have been the slowest run of all, every prompt read in full by the slower kernels. Rejected: running it anyway, for a complete two-by-two table that could not change the answer.
+
+## Accuracy and speed stay two runs
+
+The README table takes file size, memory and tokens per second from `results/` (200 questions, one machine) and execution accuracy from `results-full-dev/` (1034 questions). Both files record both kinds of number, and the speeds are not the same. `full_dev_accuracy_summary` reads only the accuracy file, and only when it holds 1034 answers with a correct count that matches those answers. A file with 200 questions raises. Whenever a second accuracy mapping is supplied to `make_table`, the accuracy columns go through that summary regardless of question count, so the 200-question file cannot stand in for the full development set, and the two correct-counts are not added. Tokens per second still come only from the speed file. Rejected: averaging the two speeds, or accepting any second file as the accuracy of the full run.

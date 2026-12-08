@@ -1,12 +1,20 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 Zuhal Karadavut
 
-"""Turn the result files of one run into a Markdown table."""
+"""Turn the result files of one run into a Markdown table.
+
+The accuracy run asked all 1034 questions of the Spider development set.
+File size and tokens per second come from a different run of 200 questions.
+Those two files stay separate: the full-dev summary refuses the shorter one.
+"""
 
 from typing import Any
 
 from sqlbench.settings import BASELINE, PRECISIONS
 from sqlbench.stats import most_even_split_below, sign_test, wilson_interval
+
+# Every question of the Spider development set. The speed run asked 200 of them.
+FULL_DEV_QUESTIONS = 1034
 
 HEADER = (
     "| Precision | File size | Peak memory | Tokens per second | Seconds per question "
@@ -15,17 +23,44 @@ HEADER = (
 )
 
 
+def full_dev_accuracy_summary(result: dict[str, Any]) -> dict[str, int]:
+    """Return the correct-answer count of the full Spider development run.
+
+    The 200-question run measured size and speed. That file has an accuracy
+    of its own, and passing it here would report the shorter run as the
+    full-dev result, so it raises instead of being added to the 1034.
+    """
+    questions = result.get("questions")
+    rows = result.get("per_question")
+    if questions != FULL_DEV_QUESTIONS:
+        raise ValueError(f"full-dev accuracy needs {FULL_DEV_QUESTIONS} questions, got {questions}")
+    if not isinstance(rows, list) or len(rows) != FULL_DEV_QUESTIONS:
+        count = len(rows) if isinstance(rows, list) else 0
+        raise ValueError(f"full-dev accuracy needs {FULL_DEV_QUESTIONS} answers, got {count}")
+    correct = sum(1 for row in rows if row["correct"])
+    if correct != result.get("correct"):
+        raise ValueError(f"correct count {result.get('correct')} does not match the {correct} correct answers")
+    return {"correct": correct, "questions": FULL_DEV_QUESTIONS}
+
+
 def make_table(results: dict[str, dict[str, Any]], accuracy_results: dict[str, dict[str, Any]] | None = None) -> str:
     """Return the results table. `results` maps a precision to its result file.
 
     File size, memory and speed always come from `results`. The two accuracy
-    columns come from `accuracy_results` if it is given: a second run that
-    asked more questions.
+    columns come from `accuracy_results` if it is given. Whenever a second
+    mapping is supplied, it has to be the full development set: a 200-question
+    file is the speed run and is refused.
     """
-    if accuracy_results is None:
-        accuracy_results = results
+    require_full_dev = accuracy_results is not None
+    accuracy_source = results if accuracy_results is None else accuracy_results
     lines = [
-        _row(precision, results.get(precision), accuracy_results.get(precision), accuracy_results.get(BASELINE))
+        _row(
+            precision,
+            results.get(precision),
+            accuracy_source.get(precision),
+            accuracy_source.get(BASELINE),
+            require_full_dev=require_full_dev,
+        )
         for precision in PRECISIONS
     ]
     return HEADER + "\n".join(lines) + "\n"
@@ -36,10 +71,12 @@ def _row(
     result: dict[str, Any] | None,
     accuracy_result: dict[str, Any] | None,
     baseline: dict[str, Any] | None,
+    *,
+    require_full_dev: bool = False,
 ) -> str:
     if result is None or accuracy_result is None:
         return f"| {precision} | no result in this run | | | | | |"
-    correct, questions = accuracy_result["correct"], accuracy_result["questions"]
+    correct, questions = _accuracy_counts(accuracy_result, require_full_dev=require_full_dev)
     low, high = wilson_interval(correct, questions)
     accuracy = f"{correct}/{questions} = {correct / questions:.1%} ({low:.1%} to {high:.1%})"
     return (
@@ -51,6 +88,21 @@ def _row(
         f"| {accuracy} "
         f"| {_change(precision, accuracy_result, baseline)} |"
     )
+
+
+def _accuracy_counts(accuracy: dict[str, Any], *, require_full_dev: bool) -> tuple[int, int]:
+    """Return the accuracy file's own correct count and question count.
+
+    When a second accuracy mapping was supplied (`require_full_dev=True`),
+    it always goes through `full_dev_accuracy_summary` regardless of question
+    count, so a 200-question file is refused even when the speed run also has
+    200 questions. Single-run tables (`require_full_dev=False`) keep reading
+    the run's own counts directly.
+    """
+    if not require_full_dev:
+        return int(accuracy["correct"]), int(accuracy["questions"])
+    summary = full_dev_accuracy_summary(accuracy)
+    return summary["correct"], summary["questions"]
 
 
 def _change(precision: str, result: dict[str, Any], baseline: dict[str, Any] | None) -> str:

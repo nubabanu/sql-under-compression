@@ -7,7 +7,9 @@ Usage: python make_table.py output                     (the files of a new run)
        python make_table.py results                    (the published run with 200 questions)
        python make_table.py results results-full-dev   (the table in the README: size, memory and
                                                         speed from the first folder, accuracy
-                                                        from the second)
+                                                        from the second. The second folder has to
+                                                        be the 1034-question run; the 200-question
+                                                        speed run is refused as that accuracy.)
 """
 
 import json
@@ -38,11 +40,12 @@ def read_files(folder: Path, ending: str) -> dict[str, dict[str, Any]]:
 
 def main() -> None:
     folder = Path(sys.argv[1])
-    accuracy_folder = Path(sys.argv[2]) if len(sys.argv) > 2 else folder
+    separate_accuracy = len(sys.argv) > 2
+    accuracy_folder = Path(sys.argv[2]) if separate_accuracy else folder
     results = read_files(folder, ".json")
-    accuracy_results = read_files(accuracy_folder, ".json")
+    accuracy_results = read_files(accuracy_folder, ".json") if separate_accuracy else results
 
-    print(make_table(results, accuracy_results))
+    print(make_table(results, accuracy_results if separate_accuracy else None))
     print(f"Machines ({folder}):\n")
     print(describe_runners(results))
     print(f"Memory after generation ({folder}):\n")

@@ -1,6 +1,11 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 Zuhal Karadavut
 
+import json
+from pathlib import Path
+
+import pytest
+
 from sqlbench.report import (
     describe_agreement,
     describe_differences,
@@ -8,6 +13,7 @@ from sqlbench.report import (
     describe_model_files,
     describe_runners,
     describe_second_pass,
+    full_dev_accuracy_summary,
     make_table,
 )
 
@@ -127,16 +133,26 @@ def answers(rows):
 
 
 def test_accuracy_columns_can_come_from_a_second_run():
+    # Size and speed stay on the short run. Accuracy has to be the 1034-question run,
+    # and its tokens per second are not averaged into the speed column.
     first = {"f16": result([True, True], size=3_000_000_000), "q8_0": result([True, True], size=1_500_000_000)}
-    second = {"f16": result([True, True, True, False]), "q8_0": result([True, False, False, False])}
+    first["f16"]["tokens_per_second"] = 7.94
+    first["q8_0"]["tokens_per_second"] = 12.64
+    f16_flags = [True, True, True, False] + [False] * (1034 - 4)
+    q8_flags = [True, False, False, False] + [False] * (1034 - 4)
+    second = {"f16": result(f16_flags), "q8_0": result(q8_flags)}
+    second["f16"]["tokens_per_second"] = 99.9
+    second["q8_0"]["tokens_per_second"] = 1.0
     rows = make_table(first, second).splitlines()[2:4]
-    assert "| 3.00 GB |" in rows[0] and "3/4 = 75.0%" in rows[0]
-    assert "| 1.50 GB |" in rows[1] and "1/4 = 25.0%" in rows[1]
-    assert rows[1].endswith("| -50.0 points (lost 2, gained 0, p = 0.500) |")
+    assert "| 3.00 GB | 2.50 GB | 7.9 |" in rows[0]
+    assert "3/1034 = " in rows[0] and "99.9" not in rows[0]
+    assert "| 1.50 GB | 2.50 GB | 12.6 |" in rows[1]
+    assert "1/1034 = " in rows[1] and "1.0" not in rows[1]
+    assert rows[1].endswith("| -0.2 points (lost 2, gained 0, p = 0.500) |")
 
 
 def test_precision_missing_in_the_second_run_is_shown_as_missing():
-    table = make_table({"f16": result([True]), "q8_0": result([True])}, {"f16": result([True])})
+    table = make_table({"f16": result([True]), "q8_0": result([True])}, {"f16": result([True] * 1034)})
     assert "| q8_0 | no result in this run |" in table
 
 
@@ -199,3 +215,66 @@ def test_model_files_cannot_be_compared_without_a_checksum():
 
 def test_model_files_only_for_precisions_in_both_runs():
     assert describe_model_files({"f16": result([True])}, {"q4_k_m": result([True])}) == ""
+
+
+def _published(folder):
+    """The four result files of one published run."""
+    return {
+        name: json.loads((Path(folder) / f"{name}.json").read_text(encoding="utf-8"))
+        for name in ("f16", "q8_0", "q5_k_m", "q4_k_m")
+    }
+
+
+def test_full_dev_accuracy_summary_rejects_a_200_question_file():
+    # results/ is the speed run. It must not be summarized as the 1034-question accuracy.
+    short = json.loads(Path("results/q4_k_m.json").read_text(encoding="utf-8"))
+    assert short["questions"] == 200
+    with pytest.raises(ValueError, match="needs 1034 questions, got 200"):
+        full_dev_accuracy_summary(short)
+    with pytest.raises(ValueError, match="needs 1034 questions, got 200"):
+        make_table(_published("results-full-dev"), _published("results"))
+    speed = _published("results")
+    with pytest.raises(ValueError, match="needs 1034 questions, got 200"):
+        make_table(speed, speed.copy())
+
+
+def test_full_dev_accuracy_summary_keeps_the_published_counts():
+    q4 = json.loads(Path("results-full-dev/q4_k_m.json").read_text(encoding="utf-8"))
+    f16 = json.loads(Path("results-full-dev/f16.json").read_text(encoding="utf-8"))
+    assert full_dev_accuracy_summary(q4) == {"correct": 614, "questions": 1034}
+    assert full_dev_accuracy_summary(f16) == {"correct": 647, "questions": 1034}
+    assert set(full_dev_accuracy_summary(q4)) == {"correct", "questions"}
+
+
+def test_two_run_table_keeps_speed_and_accuracy_on_their_own_runs():
+    table = make_table(_published("results"), _published("results-full-dev"))
+    assert "647/1034" in table and "614/1034" in table
+    assert "7.9" in table and "20.4" in table
+    # Speeds recorded in the accuracy run are different and must not replace or average these.
+    assert "16.3" not in table and "8.1" not in table and "13.7" not in table and "10.1" not in table
+
+
+def test_one_run_table_still_accepts_the_200_question_file():
+    short = json.loads(Path("results/f16.json").read_text(encoding="utf-8"))
+    table = make_table({"f16": short})
+    assert "118/200" in table
+    assert "7.9" in table
+
+
+def test_full_dev_accuracy_summary_rejects_a_short_answer_list():
+    claimed = result([True] * 200)
+    claimed["questions"] = 1034
+    with pytest.raises(ValueError, match="needs 1034 answers, got 200"):
+        full_dev_accuracy_summary(claimed)
+
+
+def test_full_dev_accuracy_summary_rejects_a_file_without_answers():
+    with pytest.raises(ValueError, match="needs 1034 answers, got 0"):
+        full_dev_accuracy_summary({"questions": 1034, "correct": 614})
+
+
+def test_full_dev_accuracy_summary_rejects_a_mismatched_correct_count():
+    full = result([True] * 1034)
+    full["correct"] = 1033
+    with pytest.raises(ValueError, match="does not match the 1034 correct answers"):
+        full_dev_accuracy_summary(full)
