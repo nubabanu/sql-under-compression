@@ -23,6 +23,8 @@ To reproduce: in the Actions tab run "benchmark" with `questions` set to `1034`,
 
 This repository also holds one small experiment with an image model, further down.
 
+**Follow-up work (formal SQL verification):** To separate quantization drift from SQL rewrite bugs under three-valued `NULL` logic, [`sql-rewrite-scorecard`](https://github.com/zuhalsicim/sql-rewrite-scorecard) machine-checks 10 SQL rewrites in Lean 4 (25 constructive theorems, 0 `sorry`, Zenodo DOI [10.5281/zenodo.24952532](https://doi.org/10.5281/zenodo.24952532)) and surfaced a real outer-join `NOT NULL` bug in `sqlglot 30.38.0` ([tobymao/sqlglot#9542](https://github.com/tobymao/sqlglot/issues/9542)).
+
 ## Results
 
 Model: Qwen2.5-Coder-1.5B-Instruct. Questions: the Spider development set.
@@ -171,6 +173,9 @@ A comparison across machines would mix this with the effect of compression.
 
 ## The order of the questions
 
+<details>
+<summary>Expand prompt-cache and weight-repacking experiment (q4_k_m across 6 runs)</summary>
+
 Why does q4_k_m answer 11 of the 200 questions of the first run with another text when they come inside the 1034 of the accuracy run?
 The 200 questions keep their relative order inside the 1034; only the questions in between differ, so 163 of the 200 follow another question.
 Before it reads a prompt, llama-cpp-python compares it with the prompt before and keeps their common start in llama.cpp's cache: the instruction and, for the same database, the schema.
@@ -201,7 +206,12 @@ One model file served all six runs: one machine compressed q4_k_m once, and ever
 
 What the experiment does not show: in which kernel, and for which groupings of tokens, the numbers differ. It shows that the cache and the re-arranged copy are each needed for the order to matter. f16 was not run again; its answers come from the accuracy run, where they did not depend on the order. The fourth combination, reset without the copy, was not run, because each switch alone already removes every difference. More threads remain untested.
 
+</details>
+
 ## A second, small experiment: one image model
+
+<details>
+<summary>Expand CPU image-model experiment (BK-SDM-Base, DeepCache)</summary>
 
 The same question for one image model: what does pruna change in speed, memory and image quality?
 It ran on the same 2-CPU GitHub machines. There was no GPU. So it shows the method, and what pruna does on a CPU. It does not show the speeds a GPU user gets.
@@ -227,6 +237,8 @@ How it is measured: `imagebench/generate.py` runs every setting in a process of 
 
 Limits: 12 prompts. 256 x 256 pixels on a model made for 512 x 512. One run on one shared machine. No GPU.
 The safety checker of the pipeline is off for this run, because in the run before it replaced 5 of 12 harmless images of the base model with black ones, and black images cannot be scored.
+
+</details>
 
 ## How to reproduce
 
@@ -264,6 +276,9 @@ pytest imagebench/tests
 
 ## Files
 
+<details>
+<summary>Expand repository file map</summary>
+
 | File | What it does |
 |---|---|
 | `sqlbench/settings.py` | Every fixed choice: model, data, seed, precisions. |
@@ -294,6 +309,8 @@ pytest imagebench/tests
 | `.github/workflows/image.yml` | Runs the image experiment on GitHub, started by hand. |
 | `results-image/` | The result files of the image experiment. |
 | `results-image-first-try/` | Which pruna algorithms ran on a CPU in a first try, and the error texts of those that did not. |
+
+</details>
 
 ## Sources and licences
 
