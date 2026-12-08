@@ -52,6 +52,19 @@ def test_materialized_cte_is_not_cut_at_the_inner_select():
     assert extract_sql(f"{materialized};") == materialized
 
 
+def test_cte_header_with_sql_comments_is_kept_whole():
+    cases = [
+        "WITH t AS MATERIALIZED /* cache */ (SELECT 1) SELECT * FROM t",
+        "WITH t AS NOT /* note */ MATERIALIZED (SELECT 1) SELECT * FROM t",
+        "WITH t AS /* c1 */ NOT /* c2 */ MATERIALIZED /* c3 */ (SELECT 1) SELECT * FROM t",
+        "WITH t AS/*c1*/NOT/*c2*/MATERIALIZED/*c3*/(SELECT 1) SELECT * FROM t",
+        "WITH t AS\n-- hint\nNOT\n-- inline\nMATERIALIZED\n-- body\n(SELECT 1) SELECT * FROM t",
+        "WITH t AS MATERIALIZED -- cache\n(SELECT 1) SELECT * FROM t",
+    ]
+    for query in cases:
+        assert extract_sql(f"Answer:\n{query};") == query
+
+
 def test_sentence_before_a_cte_query():
     query = "WITH old AS (SELECT * FROM singer WHERE age > 40) SELECT count(*) FROM old"
     answer = f"Here is a query with a helper table: {query};"

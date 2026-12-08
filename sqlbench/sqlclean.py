@@ -9,9 +9,14 @@ import sqlite3
 # The start of a ``` code block, with an optional language tag such as "sql" or "sqlite3".
 FENCE_START = r"```(?:[a-zA-Z0-9_+-]*[ \t]*\r?\n)?"
 CODE_BLOCK = re.compile(FENCE_START + r"(.*?)```", re.DOTALL)
+_SQL_COMMENT = r"(?:/\*[\s\S]*?\*/|--[^\n]*\n)"
+_OPT_GAP = rf"(?>\s*(?:{_SQL_COMMENT}\s*)*)"
+_REQ_GAP = rf"(?>\s+(?:{_SQL_COMMENT}\s*)*|(?:{_SQL_COMMENT}\s*)+)"
 CTE_START = re.compile(
-    r"\bwith\s+(?:recursive\s+)?(?:\w+|\"[^\"]+\"|'[^']+'|`[^`]+`|\[[^\]]+\])"
-    r"\s*(?:\([^)]*\)\s*)?as(?:\s+(?:not\s+)?materialized)?\s*\(",
+    rf"\bwith{_REQ_GAP}(?:recursive{_REQ_GAP})?"
+    rf"(?:\w+|\"[^\"]+\"|'[^']+'|`[^`]+`|\[[^\]]+\])"
+    rf"{_OPT_GAP}(?:\([^)]*\){_OPT_GAP})?"
+    rf"as(?:{_REQ_GAP}(?:not{_REQ_GAP})?materialized)?{_OPT_GAP}\(",
     re.IGNORECASE,
 )
 SELECT_WORD = re.compile(r"\bselect\b", re.IGNORECASE)
