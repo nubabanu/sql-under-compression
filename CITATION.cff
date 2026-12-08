@@ -14,7 +14,7 @@ authors:
     orcid: "https://orcid.org/0009-0008-0228-3282"
 repository-code: "https://github.com/zuhalsicim/sql-under-compression"
 url: "https://zuhalsicimkaradavut.com/projects/sql-under-compression/"
-license: MIT
+license: Apache-2.0
 doi: "10.5281/zenodo.24711638"
 keywords:
   - llm-evaluation
